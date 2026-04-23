@@ -61,9 +61,9 @@ class CachedPrdnetDataset(PygStructureDataset):
         if not all(p.exists() for p in [graphs_path, targets_path, df_path]):
             raise FileNotFoundError(f"Cache files not found for {db_name}")
 
-        graphs = torch.load(graphs_path)['data']
-        targets = torch.load(targets_path)['data']
-        df = torch.load(df_path)['data']
+        graphs = torch.load(graphs_path, weights_only=False)['data']
+        targets = torch.load(targets_path, weights_only=False)['data']
+        df = torch.load(df_path, weights_only=False)['data']
 
         return graphs, targets, df
 
@@ -78,7 +78,7 @@ class CachedPrdnetDataset(PygStructureDataset):
         graphs_path = self.cache_dir / "graphs" / f"{db_name}_graphs.h5"
         with h5py.File(graphs_path, 'r') as f:
             serialized_graphs = f['data'][:]
-            graphs = [torch.load(io.BytesIO(data)) for data in serialized_graphs]
+            graphs = [torch.load(io.BytesIO(data), weights_only=False) for data in serialized_graphs]
 
         # Load targets
         targets_path = self.cache_dir / "targets" / f"{db_name}_targets.h5"

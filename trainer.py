@@ -952,10 +952,10 @@ def main():
     """
     # Optimized configuration for MP_100_bgfe dataset with enhanced hyperparameters and diffraction integration
     config = create_trainer_config(
-        train_db_path="MP_100_bgfe_train.db",
-        val_db_path="MP_100_bgfe_val.db",
-        test_db_path="MP_100_bgfe_test.db",
-        target_property="formation_energy",
+        train_db_path="../datasets/train.db",
+        val_db_path="../datasets/val.db",
+        test_db_path="../datasets/test.db",
+        target_property="tc",
         cache_dir="./prdnet_cache",
         use_cache=True,
         epochs=500,
@@ -971,11 +971,11 @@ def main():
             "diffraction_max_hkl": 4,  # Further reduced for memory efficiency
             "diffraction_num_hkl": 150,  # Further reduced for memory efficiency
             "conv_layers": 5,  # Reduced from 6 for memory efficiency
-            "node_features": 192,  # Reduced from 256 for memory efficiency
-            "edge_features": 192,  # Reduced from 256 for memory efficiency
+            "node_features": 192,
+            "edge_features": 192,
             "fc_layers": 2,
-            "fc_features": 384,  # Reduced from 512 for memory efficiency
-            "node_layer_head": 6,  # Reduced from 8 for memory efficiency
+            "fc_features": 192,  # must equal node_features when use_diffraction=True
+            "node_layer_head": 6,
             "dropout": 0.15,  # Slightly increased for regularization
             "use_residual_connections": True,
             "use_layer_norm": True,

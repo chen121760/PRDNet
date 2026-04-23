@@ -560,17 +560,7 @@ def train_dgl(
             global_step_transform=lambda *_: trainer.state.epoch,
         )
         trainer.add_event_handler(Events.EPOCH_COMPLETED, handler)
-        # evaluate save
-        to_save = {"model": net}
-        handler = Checkpoint(
-            to_save,
-            DiskSaver(checkpoint_dir, create_dir=True, require_empty=False),
-            n_saved=5,
-            filename_prefix='best',
-            score_name="neg_mae",
-            global_step_transform=lambda *_: trainer.state.epoch,
-        )
-        evaluator.add_event_handler(Events.EPOCH_COMPLETED, handler)
+        # best-model saving is handled by BestModelTracker in log_results
     if config.progress:
         pbar = ProgressBar()
         # Show both loss and MAE in the progress bar
@@ -707,11 +697,15 @@ def train_dgl(
             print(f"NEW BEST VALIDATION MODEL at epoch {current_epoch} - "
                   f"Val MAE: {vmetrics.get('mae', 'N/A'):.6f}")
 
-        # Save training history
+        # Save training history (exclude EOS/trainEOS — they contain tensors)
         history_file = os.path.join(config.output_dir, "training_history.json")
         try:
-            with open(history_file, 'w') as f:
-                json.dump(history, f, indent=2)
+            history_to_save = {k: v for k, v in history.items()
+                               if k not in ('EOS', 'trainEOS')}
+            tmp_file = history_file + '.tmp'
+            with open(tmp_file, 'w') as f:
+                json.dump(history_to_save, f, indent=2)
+            os.replace(tmp_file, history_file)
         except Exception as e:
             print(f"Warning: Could not save training history: {e}")
 
@@ -874,7 +868,7 @@ def train_dgl(
         with torch.no_grad():
             for dat in test_loader:
                 g, lg, _, target = dat
-                out_data = net([g.to(device), lg.to(device), lg.to(device)])
+                out_data = net([g.to(device), lg.to(device), _.to(device)])
                 out_data = out_data.cpu().numpy().tolist()
                 target = target.cpu().numpy().flatten().tolist()
                 if len(target) == 1:
@@ -906,12 +900,12 @@ def train_dgl(
                 ),
                 "w",
             )
-            # TODO: Add IDs
             f.write("target,prediction\n")
             for i, j in zip(x, y):
-                f.write("%6f, %6f\n" % (j, i))
-                line = str(i) + "," + str(j) + "\n"
-                f.write(line)
+                # i = prediction (normalized), j = target (normalized)
+                pred_real = i * std_train + mean_train
+                tgt_real  = j * std_train + mean_train
+                f.write("%.6f,%.6f\n" % (tgt_real, pred_real))
             f.close()
 
     # Print final training summary
